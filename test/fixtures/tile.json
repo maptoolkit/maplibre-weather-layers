@@ -1,0 +1,291 @@
+{
+ "sha256": "9c417cb4dad1c5a7e1c16e190434b4ae9f04f3e1d24fea445e3e6ac1b721f42f",
+ "pixels": [
+  {
+   "index": 0,
+   "values": {
+    "temperature": 8,
+    "precipitation": 0,
+    "wind_speed": 5,
+    "wind_gusts": 8,
+    "wind_direction": 258.75,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 2621,
+   "values": {
+    "temperature": 7,
+    "precipitation": 0,
+    "wind_speed": 3,
+    "wind_gusts": 6,
+    "wind_direction": 292.5,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 5242,
+   "values": {
+    "temperature": 2,
+    "precipitation": 0,
+    "wind_speed": 4,
+    "wind_gusts": 12,
+    "wind_direction": 292.5,
+    "weather_code": 2
+   }
+  },
+  {
+   "index": 7863,
+   "values": {
+    "temperature": 3,
+    "precipitation": 0,
+    "wind_speed": 0,
+    "wind_gusts": 1,
+    "wind_direction": 236.25,
+    "weather_code": 2
+   }
+  },
+  {
+   "index": 10484,
+   "values": {
+    "temperature": 4,
+    "precipitation": 0,
+    "wind_speed": 1,
+    "wind_gusts": 4,
+    "wind_direction": 236.25,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 13105,
+   "values": {
+    "temperature": 9,
+    "precipitation": 0,
+    "wind_speed": 4,
+    "wind_gusts": 7,
+    "wind_direction": 270,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 15726,
+   "values": {
+    "temperature": 7,
+    "precipitation": 0,
+    "wind_speed": 5,
+    "wind_gusts": 9,
+    "wind_direction": 281.25,
+    "weather_code": 2
+   }
+  },
+  {
+   "index": 18347,
+   "values": {
+    "temperature": 8,
+    "precipitation": 0,
+    "wind_speed": 6,
+    "wind_gusts": 11,
+    "wind_direction": 281.25,
+    "weather_code": 2
+   }
+  },
+  {
+   "index": 20968,
+   "values": {
+    "temperature": 6,
+    "precipitation": 0,
+    "wind_speed": 2,
+    "wind_gusts": 5,
+    "wind_direction": 225,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 23589,
+   "values": {
+    "temperature": 8,
+    "precipitation": 0,
+    "wind_speed": 4,
+    "wind_gusts": 8,
+    "wind_direction": 258.75,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 26210,
+   "values": {
+    "temperature": 9,
+    "precipitation": 0,
+    "wind_speed": 3,
+    "wind_gusts": 8,
+    "wind_direction": 292.5,
+    "weather_code": 2
+   }
+  },
+  {
+   "index": 28831,
+   "values": {
+    "temperature": 9,
+    "precipitation": 0,
+    "wind_speed": 6,
+    "wind_gusts": 11,
+    "wind_direction": 292.5,
+    "weather_code": 1
+   }
+  },
+  {
+   "index": 31452,
+   "values": {
+    "temperature": 7,
+    "precipitation": 0,
+    "wind_speed": 4,
+    "wind_gusts": 7,
+    "wind_direction": 225,
+    "weather_code": 2
+   }
+  },
+  {
+   "index": 34073,
+   "values": {
+    "temperature": 8,
+    "precipitation": 0,
+    "wind_speed": 1,
+    "wind_gusts": 2,
+    "wind_direction": 157.5,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 36694,
+   "values": {
+    "temperature": 9,
+    "precipitation": 0,
+    "wind_speed": 4,
+    "wind_gusts": 8,
+    "wind_direction": 281.25,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 39315,
+   "values": {
+    "temperature": 10,
+    "precipitation": 0,
+    "wind_speed": 5,
+    "wind_gusts": 10,
+    "wind_direction": 292.5,
+    "weather_code": 1
+   }
+  },
+  {
+   "index": 41936,
+   "values": {
+    "temperature": 9,
+    "precipitation": 0,
+    "wind_speed": 4,
+    "wind_gusts": 7,
+    "wind_direction": 292.5,
+    "weather_code": 2
+   }
+  },
+  {
+   "index": 44557,
+   "values": {
+    "temperature": 9,
+    "precipitation": 0,
+    "wind_speed": 2,
+    "wind_gusts": 5,
+    "wind_direction": 213.75,
+    "weather_code": 0
+   }
+  },
+  {
+   "index": 47178,
+   "values": {
+    "temperature": 10,
+    "precipitation": 0,
+    "wind_speed": 1,
+    "wind_gusts": 4,
+    "wind_direction": 258.75,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 49799,
+   "values": {
+    "temperature": 10,
+    "precipitation": 0,
+    "wind_speed": 4,
+    "wind_gusts": 8,
+    "wind_direction": 292.5,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 52420,
+   "values": {
+    "temperature": 10,
+    "precipitation": 0,
+    "wind_speed": 5,
+    "wind_gusts": 8,
+    "wind_direction": 292.5,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 55041,
+   "values": {
+    "temperature": 9,
+    "precipitation": 0,
+    "wind_speed": 1,
+    "wind_gusts": 2,
+    "wind_direction": 348.75,
+    "weather_code": 0
+   }
+  },
+  {
+   "index": 57662,
+   "values": {
+    "temperature": 11,
+    "precipitation": 0,
+    "wind_speed": 4,
+    "wind_gusts": 8,
+    "wind_direction": 191.25,
+    "weather_code": 2
+   }
+  },
+  {
+   "index": 60283,
+   "values": {
+    "temperature": 10,
+    "precipitation": 0,
+    "wind_speed": 2,
+    "wind_gusts": 5,
+    "wind_direction": 281.25,
+    "weather_code": 2
+   }
+  },
+  {
+   "index": 62904,
+   "values": {
+    "temperature": 10,
+    "precipitation": 0,
+    "wind_speed": 5,
+    "wind_gusts": 9,
+    "wind_direction": 292.5,
+    "weather_code": 3
+   }
+  },
+  {
+   "index": 65525,
+   "values": {
+    "temperature": 4,
+    "precipitation": 0,
+    "wind_speed": 6,
+    "wind_gusts": 11,
+    "wind_direction": 348.75,
+    "weather_code": 2
+   }
+  }
+ ]
+}
