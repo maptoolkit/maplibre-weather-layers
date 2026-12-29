@@ -1,5 +1,5 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { TILE_SIZE } from "./decode";
+import { TILE_SIZE, blendValues, decodePixel, type WeatherValues } from "./decode";
 import { setSampling } from "./gl";
 import { bracket, type TileTimes } from "./times";
 import type { WeatherData } from "./WeatherData";
@@ -97,6 +97,19 @@ export class Field {
     if (!this.frame || this.frame.stepA === this.frame.stepB) return 0;
     const { stepA, stepB } = this.frame;
     return Math.max(0, Math.min(1, (this.weather.getTime().getTime() - stepA) / (stepB - stepA)));
+  }
+
+  /** The values of the frame at a place, `null` outside of it and where there is no data. */
+  values(lng: number, lat: number): WeatherValues | null {
+    if (!this.frame) return null;
+    const { range, a, b } = this.frame;
+    const n = 2 ** range.z;
+    const x = Math.floor((mercatorX(lng) * n - range.x) * TILE_SIZE);
+    const y = Math.floor((mercatorY(lat) * n - range.y) * TILE_SIZE);
+    if (!(x >= 0 && y >= 0 && x < range.nx * TILE_SIZE && y < range.ny * TILE_SIZE)) return null;
+    const i = (y * range.nx * TILE_SIZE + x) * 4;
+    const read = ({ data }: Grid) => decodePixel(data[i], data[i + 1], data[i + 2], data[i + 3]);
+    return blendValues(read(a), read(b), this.mix());
   }
 
   /** Loads what the view and the time need, if it is not there already. */

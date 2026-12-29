@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl";
 import { DEFAULT_COLORS, LUT_SIZE, buildLut, type ColorStops, type Lut } from "./colors";
-import { PRECIPITATION, TILE_SIZE, type WeatherParameter } from "./decode";
+import { PRECIPITATION, TILE_SIZE, type WeatherParameter, type WeatherValues } from "./decode";
 import type { Field, Frame } from "./Field";
 import { Programs, bindTexture, setProjection, setSampling } from "./gl";
 import type { WeatherData } from "./WeatherData";
@@ -175,6 +175,16 @@ export class WeatherLayer implements CustomLayerInterface {
     buildLut(parameter, colors); // throws before anything is changed
     this.colors[parameter] = colors;
     return this.updateLut();
+  }
+
+  /**
+   * All values at a place as the layer shows them now, out of the loaded data: for many places at once, e.g. labels.
+   * The pixels are as fine as the view needs, `WeatherData.getValues` always reads the finest ones. `null` outside of
+   * the view, without data and while nothing is loaded.
+   */
+  queryValues(lngLat: [number, number] | { lng: number; lat: number }): WeatherValues | null {
+    const [lng, lat] = Array.isArray(lngLat) ? lngLat : [lngLat.lng, lngLat.lat];
+    return this.field?.values(lng, lat) ?? null;
   }
 
   private updateLut(): this {

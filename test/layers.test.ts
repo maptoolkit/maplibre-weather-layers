@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_COLORS, LUT_SIZE, buildLut, parseColor } from "../src/colors";
 import { TILE_SIZE, type WeatherParameter } from "../src/decode";
+import { Field } from "../src/Field";
 import { Particles, sampleWind } from "../src/particles";
 
 describe("colors", () => {
@@ -41,6 +42,19 @@ describe("sampleWind", () => {
     expect(out[0]).toBeCloseTo(20);
     expect(out[1]).toBeCloseTo(0);
     expect(sampleWind({ data: new Uint8Array(TILE_SIZE * TILE_SIZE * 4) }, { nx: 1, ny: 1 }, 10, 10, out)).toBe(false);
+  });
+});
+
+describe("Field", () => {
+  it("reads the shown values at a place, blended to the time", () => {
+    const weather = { getTime: () => new Date(500), loadTimes: () => new Promise(() => {}), emit() {} };
+    const map = { on() {}, off() {}, triggerRepaint() {} };
+    const field = new Field(weather as never, map as never);
+    expect(field.values(10, 50)).toBeNull(); // nothing is loaded
+    const [a, b] = [grid(10, 24), grid(20, 24)].map((g, i) => ({ ...g, key: String(i) }));
+    field.frame = { range: { z: 3, x: 4, y: 2, nx: 1, ny: 1 }, stepA: 0, stepB: 1000, a, b };
+    expect(field.values(10, 50)).toMatchObject({ temperature: 0, wind_speed: 15, wind_direction: 270 });
+    expect(field.values(-10, 50)).toBeNull(); // west of the tile
   });
 });
 

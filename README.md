@@ -49,6 +49,8 @@ layer.setColors("precipitation", [
 ]);
 ```
 
+`queryValues(lngLat)` returns all values at a place as the layer shows them now, at once and out of the loaded data. Use it for many places, such as labels. It is `null` outside of the view and until the `load` event.
+
 `weather_code` has no transitions: each stop is the color of one code.
 
 ## WindParticleLayer
