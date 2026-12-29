@@ -2,7 +2,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap 
 import { parseColor } from "./colors";
 import { TILE_SIZE } from "./decode";
 import { mercatorX, mercatorY, type Field, type Frame } from "./Field";
-import { Programs, bindTexture, setProjection } from "./gl";
+import { Programs, bindTexture, setProjection, setSampling } from "./gl";
 import { Particles, sampleWind, type Box } from "./particles";
 import type { WeatherData } from "./WeatherData";
 
@@ -348,10 +348,7 @@ export class WindParticleLayer implements CustomLayerInterface {
 function resources(gl: WebGL2RenderingContext): Pick<Overlay, "programs" | "vao" | "texture"> {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  setSampling(gl, gl.NEAREST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   return { programs: new Programs(gl, VERTEX, FRAGMENT), vao: gl.createVertexArray(), texture };

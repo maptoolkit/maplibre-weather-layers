@@ -32,6 +32,7 @@ export class WeatherData {
   private time: number;
   private times?: Promise<TileTimes>;
   private timesLoaded = 0;
+  private queue: Promise<unknown> = Promise.resolve();
   private readonly tiles = new Map<string, Promise<Uint8Array>>();
   private readonly fields = new Map<MapLibreMap, Field>();
   private readonly listeners: { [K in keyof WeatherEvents]: Set<Listener<WeatherEvents[K]>> } = { change: new Set(), load: new Set(), error: new Set() };
@@ -128,7 +129,8 @@ export class WeatherData {
       return cached;
     }
     const tile = (async () => {
-      const png = await decodePng(await (await fetchOk(url, `tile ${z}/${x}/${y}`)).arrayBuffer());
+      const file = await (await fetchOk(url, `tile ${z}/${x}/${y}`)).arrayBuffer();
+      const png = await this.inTurn(() => decodePng(file));
       if (png.width !== TILE_SIZE || png.height !== TILE_SIZE) throw new Error("Weather API: unexpected tile size");
       return png.data;
     })();
@@ -139,6 +141,17 @@ export class WeatherData {
       this.tiles.delete(oldest);
     }
     return tile;
+  }
+
+  /**
+   * One tile at a time, with a pause after each: decoding takes a few ms, and the tiles of a view arrive together.
+   * Without the pauses the map stops for all of them.
+   */
+  private inTurn<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(task);
+    const pause = () => new Promise<void>((resolve) => setTimeout(resolve));
+    this.queue = result.then(pause, pause);
+    return result;
   }
 
   /** @internal The data in view of a map, shared by its layers. */

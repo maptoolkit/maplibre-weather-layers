@@ -64,6 +64,7 @@ The particles are drawn on a canvas of their own above the map, so that the map 
 - **Time:** tiles are requested with the hour in the path, counted from now, and with an absolute `date`. A server that does not know `date` yet ignores it: its tiles can then be one step ahead of their time for up to 30 minutes after each full hour.
 - **Globe** works. With **3D terrain** the layers are not draped over the ground.
 - **WebGL context loss:** MapLibre drops custom layers then and says so in the console. Add them again once the restored map has loaded its style.
+- **GPU:** `WeatherLayer` draws into a half float texture (`EXT_color_buffer_float` or `EXT_color_buffer_half_float`) and throws without that.
 - Safari is not tested yet. It needs `DecompressionStream` (Safari 16.4).
 
 ## Development

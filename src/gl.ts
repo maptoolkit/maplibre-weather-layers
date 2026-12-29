@@ -73,3 +73,11 @@ export function bindTexture(gl: WebGL2RenderingContext, { uniform }: Program, un
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.uniform1i(uniform(name), unit);
 }
+
+/** Filter of the bound texture; nothing repeats at its edges. */
+export function setSampling(gl: WebGL2RenderingContext, filter: number): void {
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
