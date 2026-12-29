@@ -1,0 +1,43 @@
+name: Release
+
+# Triggered by pushing a version tag (see "Release" in the README). Publishes to npm and creates the GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: The tag is the version of the package
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - name: Publish to npm
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Create the GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The docs pin the exact version and open a pull request on this event
+      - name: Notify the docs
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.MAPTOOLKIT_OPS_PAT }}
+        run: |
+          gh api repos/maptoolkit/docs/dispatches -f event_type=maptoolkit-package-released \
+            -f "client_payload[package]=$(node -p "require('./package.json').name")" \
+            -f "client_payload[version]=${GITHUB_REF_NAME#v}"
