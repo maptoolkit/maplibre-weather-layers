@@ -1,14 +1,14 @@
 {
   "name": "@maptoolkit/maplibre-weather-layers",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "MapLibre GL JS custom layers that draw the values of the Maptoolkit Weather API raster tiles: temperature, precipitation, wind, gusts, wind direction, weather code and wind particles.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/maptoolkit/maplibre-weather-layers.git"
   },
+  "homepage": "https://docs.maptoolkit.com/plugins/maplibre-weather-layers/",
   "module": "./dist/maplibre-weather-layers.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -20,6 +20,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "sideEffects": false,
   "scripts": {
     "dev": "vite --config demo/vite.config.mts",

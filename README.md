@@ -2,7 +2,15 @@
 
 [MapLibre GL JS](https://maplibre.org/) custom layers that draw the raster tiles of the Maptoolkit Weather API. Every tile holds six values: `temperature`, `precipitation`, `wind_speed`, `wind_gusts`, `wind_direction` and `weather_code`. Switching between them loads nothing.
 
-The package has no UI. You pass the time and the value to methods. It is not published on npm yet.
+The package has no UI. You pass the time and the value to methods.
+
+## Install
+
+```bash
+npm install @maptoolkit/maplibre-weather-layers maplibre-gl
+```
+
+The [docs](https://docs.maptoolkit.com/plugins/maplibre-weather-layers/) explain all options with examples.
 
 ## Usage
 
@@ -79,3 +87,17 @@ npm run dev
 Then open <http://localhost:8797/?key=YOUR_API_KEY>. `weather`, `layer`, `particles` and `map` are available in the console. Never commit a key.
 
 `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` are what CI runs.
+
+### Release
+
+Raise the version in a pull request (`npm version minor --no-git-tag-version`). After the merge, push the tag from `main`:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The workflow `release.yml` checks, builds and publishes to npm.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
