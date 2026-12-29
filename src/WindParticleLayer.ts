@@ -7,10 +7,12 @@ import { Particles, sampleWind, type Box } from "./particles";
 import type { WeatherData } from "./WeatherData";
 
 /** Positions per trail and seconds between them. */
-const TRAIL = 24;
-const ROW_SECONDS = 1 / 30;
+const TRAIL = 13;
+const ROW_SECONDS = 1 / 15;
 /** Pixels on the screen per second at a wind of 1 m/s. */
 const PIXELS_PER_SECOND = 5;
+/** Canvas pixels per CSS pixel at most: the trails have soft edges, more is not visible but has to be composited. */
+const MAX_RATIO = 2;
 
 const VERTEX = `
 uniform highp sampler2D u_rows;
@@ -80,7 +82,27 @@ export interface WindParticleLayerOptions {
   animate?: boolean;
 }
 
-/** Particles that drift with the wind. Their speed on the screen depends on the wind, not on the zoom. */
+type Projection = Pick<CustomRenderMethodInput, "shaderData" | "defaultProjectionData">;
+
+/** What exists only while the layer is on a map. */
+interface Overlay {
+  map: MapLibreMap;
+  mapGl: WebGL2RenderingContext;
+  field: Field;
+  canvas: HTMLCanvasElement;
+  gl: WebGL2RenderingContext;
+  programs: Programs;
+  vao: WebGLVertexArrayObject | null;
+  texture: WebGLTexture | null;
+}
+
+/**
+ * Particles that drift with the wind. Their speed on the screen depends on the wind, not on the zoom.
+ *
+ * They are drawn on a canvas of their own above the map. In the canvas of the map every frame of the particles would
+ * draw the whole map again, which on a large screen takes most of the time a frame has. MapLibre calls `render` only
+ * when the map changes; that is where the projection for the frames in between comes from.
+ */
 export class WindParticleLayer implements CustomLayerInterface {
   readonly id: string;
   readonly type = "custom" as const;
@@ -91,11 +113,14 @@ export class WindParticleLayer implements CustomLayerInterface {
   private speed = 1;
   private color: number[];
   private readonly width: number;
-  private map?: MapLibreMap;
-  private field?: Field;
-  private programs?: Programs;
-  private vao: WebGLVertexArrayObject | null = null;
-  private texture: WebGLTexture | null = null;
+  private overlay?: Overlay;
+  private projection?: Projection;
+  private animation = 0;
+  /** `render` was called since the last frame of the animation, or since the map was last drawn. */
+  private drawn = false;
+  private inMap = false;
+  /** The texture has no trails of these particles yet. */
+  private upload = true;
   private last = 0;
   private part = 0;
   private still = "";
@@ -113,41 +138,93 @@ export class WindParticleLayer implements CustomLayerInterface {
   setCount(count: number): this {
     // the particles are one row of a texture, and 4096 pixels fit practically everywhere
     this.particles = new Particles(Math.max(1, Math.min(4096, Math.round(count))), TRAIL);
+    this.upload = true;
     this.still = "";
-    this.map?.triggerRepaint();
+    this.overlay?.map.triggerRepaint();
     return this;
   }
 
   setSpeed(speed: number): this {
     this.speed = Math.max(0, speed);
     this.still = "";
-    this.map?.triggerRepaint();
+    this.overlay?.map.triggerRepaint();
     return this;
   }
 
   setColor(color: string): this {
     this.color = parseColor(color);
-    this.map?.triggerRepaint();
+    this.overlay?.map.triggerRepaint();
     return this;
   }
 
-  onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
-    this.map = map;
-    this.field = this.weather.acquireField(map);
-    this.programs = new Programs(gl, VERTEX, FRAGMENT);
-    this.vao = gl.createVertexArray();
-    this.texture = gl.createTexture();
+  onAdd(map: MapLibreMap, mapGl: WebGL2RenderingContext): void {
+    this.remove(); // after a lost context MapLibre drops the layer without onRemove
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "position:absolute;left:0;top:0;pointer-events:none";
+    canvas.setAttribute("aria-hidden", "true");
+    const gl = canvas.getContext("webgl2", { antialias: false, depth: false });
+    if (!gl) throw new Error("WindParticleLayer needs WebGL2");
+    map.getCanvas().after(canvas); // below markers, popups and controls
+    canvas.addEventListener("webglcontextlost", this.onLost);
+    canvas.addEventListener("webglcontextrestored", this.onRestored);
+    map.on("render", this.onMapRender);
+    this.overlay = { map, mapGl, field: this.weather.acquireField(map), canvas, gl, ...resources(gl) };
+    this.projection = undefined;
     this.last = 0;
     this.still = "";
-    this.particles.reset();
+    this.reset();
+    if (this.animate) this.animation = requestAnimationFrame(this.onFrame);
   }
 
-  onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
-    this.weather.releaseField(map, gl);
-    this.programs?.remove();
-    gl.deleteVertexArray(this.vao);
-    gl.deleteTexture(this.texture);
-    this.map = this.field = this.programs = undefined;
+  onRemove(): void {
+    this.remove();
+  }
+
+  private remove(): void {
+    if (!this.overlay) return;
+    const { map, mapGl, canvas, gl } = this.overlay;
+    this.overlay = undefined;
+    cancelAnimationFrame(this.animation);
+    map.off("render", this.onMapRender);
+    canvas.removeEventListener("webglcontextlost", this.onLost);
+    canvas.removeEventListener("webglcontextrestored", this.onRestored);
+    this.weather.releaseField(map, mapGl);
+    canvas.remove();
+    // a browser allows only some contexts per page: do not wait for the garbage collection
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+
+  private readonly onLost = (event: Event) => event.preventDefault(); // else it is not restored
+  private readonly onRestored = () => {
+    if (!this.overlay) return;
+    Object.assign(this.overlay, resources(this.overlay.gl));
+    this.upload = true;
+    this.overlay.map.triggerRepaint();
+  };
+
+  /** After every drawing of the map: it does not call `render` while the layer is hidden. */
+  private readonly onMapRender = () => {
+    if (this.overlay) this.overlay.canvas.style.display = this.inMap ? "" : "none";
+    if (!this.inMap) this.projection = undefined;
+    this.inMap = false;
+  };
+
+  private readonly onFrame = () => {
+    this.animation = requestAnimationFrame(this.onFrame);
+    // while the map moves, `render` draws together with it
+    if (this.drawn) this.drawn = false;
+    else this.draw();
+  };
+
+  render(_gl: WebGL2RenderingContext, { shaderData, defaultProjectionData }: CustomRenderMethodInput): void {
+    this.projection = { shaderData, defaultProjectionData };
+    this.inMap = this.drawn = true;
+    this.draw();
+  }
+
+  private reset(): void {
+    this.particles.reset();
+    this.upload = true;
   }
 
   /** The part of the data in view, in mercator units. */
@@ -166,7 +243,7 @@ export class WindParticleLayer implements CustomLayerInterface {
   private step(frame: Frame, mix: number, map: MapLibreMap, seconds: number): void {
     const { range } = frame;
     const box = this.box(frame, map);
-    if (box.west >= box.east || box.north >= box.south) return this.particles.reset();
+    if (box.west >= box.east || box.north >= box.south) return this.reset();
     const n = 2 ** range.z;
     const later = [0, 0];
     const wind = (x: number, y: number, out: number[]) => {
@@ -193,15 +270,45 @@ export class WindParticleLayer implements CustomLayerInterface {
       rest -= piece;
       if (this.part > 0.999) {
         this.particles.push();
+        this.uploadRow(this.particles.head - 1); // the row that is complete now
         this.part = 0;
       }
     }
   }
 
-  render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
-    const { field, programs, map, particles } = this;
-    const frame = field?.frame;
-    if (!field || !frame || !programs || !map || !this.texture) return;
+  /** Copies one row of the particles, or all of them, into the texture. */
+  private uploadRow(row?: number): void {
+    const { gl, texture } = this.overlay!;
+    const { count, rows } = this.particles;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    if (this.upload) {
+      this.upload = false;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, count, TRAIL, 0, gl.RGBA, gl.FLOAT, rows);
+    } else if (row !== undefined) {
+      const y = (row + TRAIL) % TRAIL;
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, count, 1, gl.RGBA, gl.FLOAT, rows, y * count * 4);
+    }
+  }
+
+  private draw(): void {
+    const { overlay, projection, particles } = this;
+    if (!overlay || !projection || overlay.gl.isContextLost()) return;
+    const { map, field, canvas, gl, programs, texture } = overlay;
+
+    const mapCanvas = map.getCanvas();
+    const ratio = Math.min(MAX_RATIO, map.getPixelRatio());
+    const width = Math.round(mapCanvas.clientWidth * ratio);
+    const height = Math.round(mapCanvas.clientHeight * ratio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      canvas.style.width = `${mapCanvas.clientWidth}px`;
+      canvas.style.height = `${mapCanvas.clientHeight}px`;
+    }
+    gl.viewport(0, 0, width, height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const { frame } = field;
+    if (!frame) return;
 
     const mix = field.mix();
     if (this.animate) {
@@ -209,45 +316,43 @@ export class WindParticleLayer implements CustomLayerInterface {
       // a pause, e.g. a hidden tab, is not caught up on
       this.step(frame, mix, map, this.last ? Math.min(0.1, (now - this.last) / 1000) : 0);
       this.last = now;
-      map.triggerRepaint();
     } else {
       const { lng, lat } = map.getCenter();
       const key = [lng, lat, map.getZoom(), map.getBearing(), map.getPitch(), frame.a.key, frame.b.key, mix].join();
       if (key !== this.still) {
         this.still = key;
-        particles.reset();
+        this.reset();
         this.part = 0;
         this.step(frame, mix, map, TRAIL * ROW_SECONDS);
       }
     }
+    this.uploadRow(particles.head);
 
-    const { count, rows, head } = particles;
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.texture);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, count, TRAIL, 0, gl.RGBA, gl.FLOAT, rows);
-
-    const program = programs.get(input.shaderData);
+    const program = programs.get(projection.shaderData);
     const { uniform } = program;
     gl.useProgram(program.program);
-    setProjection(gl, program, input.defaultProjectionData);
-    bindTexture(gl, program, 0, "u_rows", this.texture);
-    gl.uniform1i(uniform("u_head"), head);
-    gl.uniform1i(uniform("u_count"), count);
+    setProjection(gl, program, projection.defaultProjectionData);
+    bindTexture(gl, program, 0, "u_rows", texture!);
+    gl.uniform1i(uniform("u_head"), particles.head);
+    gl.uniform1i(uniform("u_count"), particles.count);
     gl.uniform1f(uniform("u_part"), this.part);
-    const ratio = map.getPixelRatio();
-    gl.uniform2f(uniform("u_viewport"), gl.drawingBufferWidth / ratio, gl.drawingBufferHeight / ratio);
+    gl.uniform2f(uniform("u_viewport"), width / ratio, height / ratio);
     gl.uniform1f(uniform("u_width"), this.width);
     gl.uniform4fv(uniform("u_color"), this.color);
-    gl.bindVertexArray(this.vao);
-    gl.disable(gl.CULL_FACE);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count * (TRAIL - 1));
-    gl.bindVertexArray(null);
+    gl.bindVertexArray(overlay.vao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, particles.count * (TRAIL - 1));
   }
+}
+
+/** The objects of the canvas of the particles, whose state nobody else changes. */
+function resources(gl: WebGL2RenderingContext): Pick<Overlay, "programs" | "vao" | "texture"> {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  return { programs: new Programs(gl, VERTEX, FRAGMENT), vao: gl.createVertexArray(), texture };
 }

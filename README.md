@@ -55,6 +55,8 @@ layer.setColors("precipitation", [
 
 `new WindParticleLayer({ id, weather, count?, speed?, color?, width?, animate? })`, with `setCount()`, `setSpeed()` and `setColor()`. If the user's system asks for reduced motion, the trails stand still; `animate` overrides that.
 
+The particles are drawn on a canvas of their own above the map, so that the map is not drawn again for each of their frames. They therefore lie above all layers and labels of the map, whatever `beforeId` says, but below markers, popups and controls. An image taken from the canvas of the map does not contain them.
+
 ## Good to know
 
 - **Precision:** the tiles hold full °C and m/s, wind above 30 m/s as 31, the direction in steps of 11.25°, precipitation in 32 classes. The layers smooth over 3 × 3 pixels, `getValues()` returns the value of the pixel.
